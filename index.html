@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stark Industries — Enterprise Risk &amp; Compliance Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.0/dist/chart.umd.js" integrity="sha384-iU8HYtnGQ8Cy4zl7gbNMOhsDTTKX02BTXptVP/vqAWIaTfM7isw76iyZCsjL2eVi" crossorigin="anonymous"></script>
+<style>
+  :root{
+    color-scheme: light;
+    --bg:#f6f7f9; --card:#ffffff; --ink:#1c2431; --muted:#5b6675;
+    --line:#e4e8ee; --accent:#1f6feb; --accent2:#0b3d91;
+    --green:#1a9e5f; --yellow:#e6b400; --orange:#e2711d; --red:#c62828;
+    --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.10);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font:14px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;}
+  .wrap{max-width:1180px;margin:0 auto;padding:22px 18px 60px;}
+  header.top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:10px;margin-bottom:6px;}
+  h1{font-size:20px;margin:0;letter-spacing:.2px}
+  .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+  .pill{font-size:11px;color:#fff;background:var(--accent2);padding:3px 9px;border-radius:999px;}
+  .kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin:18px 0 22px;}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 14px;box-shadow:var(--shadow);}
+  .kpi .n{font-size:24px;font-weight:700;line-height:1}
+  .kpi .l{font-size:11.5px;color:var(--muted);margin-top:6px;text-transform:uppercase;letter-spacing:.4px}
+  .kpi .d{font-size:11.5px;margin-top:8px}
+  .up{color:var(--red)} .ok{color:var(--green)}
+  .grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-bottom:16px;}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-bottom:16px;}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;box-shadow:var(--shadow);}
+  .panel h2{font-size:13px;margin:0 0 12px;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+  .heat{display:grid;grid-template-columns:34px repeat(5,1fr);gap:4px;align-items:stretch}
+  .heat .cell{border-radius:6px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#20303f;font-weight:600;cursor:default;position:relative}
+  .heat .cell small{font-weight:500;opacity:.75;font-size:10px}
+  .heat .axis{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:11px}
+  .heat .corner{background:transparent}
+  .axis-x{display:grid;grid-template-columns:34px repeat(5,1fr);gap:4px;margin-top:4px}
+  .axis-x div{text-align:center;color:var(--muted);font-size:11px}
+  .legend{display:flex;gap:14px;margin-top:12px;flex-wrap:wrap;font-size:11.5px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:11px;height:11px;border-radius:3px;display:inline-block}
+  canvas{max-height:230px}
+  table{width:100%;border-collapse:collapse;font-size:12.5px}
+  th,td{padding:8px 9px;text-align:left;border-bottom:1px solid var(--line);white-space:nowrap}
+  th{color:var(--muted);font-weight:600;cursor:pointer;user-select:none;position:sticky;top:0;background:var(--card)}
+  th:hover{color:var(--ink)}
+  td.risk{white-space:normal;min-width:210px}
+  .tablewrap{max-height:430px;overflow:auto;border:1px solid var(--line);border-radius:12px}
+  .badge{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:600;color:#fff;display:inline-block}
+  .sev-crit{background:var(--red)} .sev-high{background:var(--orange)} .sev-med{background:var(--yellow);color:#3a2f00} .sev-low{background:var(--green)}
+  .st{font-size:11.5px;font-weight:600}
+  .st-open{color:var(--red)} .st-prog{color:var(--orange)} .st-mon{color:var(--accent)} .st-closed{color:var(--green)}
+  .score{font-weight:700}
+  .controls{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+  select,input{font:inherit;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+  .foot{color:var(--muted);font-size:11.5px;margin-top:18px;text-align:center}
+  @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.grid2,.grid3{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div>
+      <h1>Stark Industries &nbsp;&middot;&nbsp; Enterprise Risk &amp; Compliance Dashboard</h1>
+      <div class="sub">Composite risk register mapped to NIST CSF 2.0 and ISO/IEC 27001:2022 &middot; illustrative data for portfolio demonstration</div>
+    </div>
+    <span class="pill">Reporting period: Q3 2026</span>
+  </header>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid2">
+    <div class="panel">
+      <h2>Residual risk heat map (likelihood &times; impact)</h2>
+      <div id="heat" class="heat"></div>
+      <div class="axis-x" id="axisx"></div>
+      <div class="legend">
+        <span><i class="dot" style="background:var(--green)"></i>Low (1-6)</span>
+        <span><i class="dot" style="background:var(--yellow)"></i>Medium (8-12)</span>
+        <span><i class="dot" style="background:var(--orange)"></i>High (15-16)</span>
+        <span><i class="dot" style="background:var(--red)"></i>Critical (20-25)</span>
+        <span style="margin-left:auto">Rows = likelihood (5 top), columns = impact</span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Risks by treatment status</h2>
+      <canvas id="statusChart"></canvas>
+    </div>
+  </section>
+
+  <section class="grid3">
+    <div class="panel"><h2>Risks by category</h2><canvas id="catChart"></canvas></div>
+    <div class="panel"><h2>Residual severity mix</h2><canvas id="sevChart"></canvas></div>
+    <div class="panel"><h2>Control coverage by NIST CSF function</h2><canvas id="csfChart"></canvas></div>
+  </section>
+
+  <section class="panel">
+    <h2>Risk register</h2>
+    <div class="controls">
+      <input id="search" placeholder="Search risks, owners, categories..." style="flex:1;min-width:180px" />
+      <select id="fstatus"><option value="">All statuses</option><option>Open</option><option>In Progress</option><option>Monitored</option><option>Closed</option></select>
+      <select id="fsev"><option value="">All severities</option><option>Critical</option><option>High</option><option>Medium</option><option>Low</option></select>
+    </div>
+    <div class="tablewrap">
+      <table id="reg">
+        <thead><tr>
+          <th data-k="id">ID</th><th data-k="title" class="risk">Risk</th><th data-k="category">Category</th>
+          <th data-k="owner">Owner</th><th data-k="inh">Inherent</th><th data-k="ctrl">Controls</th>
+          <th data-k="res">Residual</th><th data-k="treat">Treatment</th><th data-k="status">Status</th><th data-k="due">Due</th>
+        </tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="foot">Illustrative composite data (Stark Industries) for portfolio demonstration. Scoring: score = likelihood &times; impact on a 5&times;5 scale. Frameworks: NIST CSF 2.0, ISO/IEC 27001:2022.</div>
+</div>
+
+<script>
+const TODAY = new Date('2026-07-17');
+// Composite enterprise risk register (illustrative)
+const RISKS = [
+ {id:'R-01',title:'Cloud misconfiguration exposes sensitive workloads (public S3, no CSPM)',category:'Cloud Security',owner:'CISO',il:5,ii:4,rl:2,ri:4,ctrl:4,treat:'Mitigate',status:'In Progress',due:'2026-08-15',csf:'Protect'},
+ {id:'R-02',title:'Over-privileged IAM identities (standing AdministratorAccess)',category:'Identity & Access',owner:'IAM Lead',il:4,ii:5,rl:3,ri:5,ctrl:2,treat:'Mitigate',status:'Open',due:'2026-07-31',csf:'Protect'},
+ {id:'R-03',title:'Ransomware disrupts manufacturing OT/ICS lines',category:'Operational Technology',owner:'VP Ops',il:3,ii:5,rl:2,ri:5,ctrl:5,treat:'Mitigate',status:'Monitored',due:'2026-09-30',csf:'Respond'},
+ {id:'R-04',title:'Third-party supplier breach cascades to Stark data',category:'Third-Party Risk',owner:'TPRM Mgr',il:4,ii:4,rl:3,ri:4,ctrl:3,treat:'Transfer',status:'In Progress',due:'2026-08-20',csf:'Identify'},
+ {id:'R-05',title:'Export-controlled tech (ITAR) improperly shared',category:'Compliance',owner:'Legal',il:3,ii:5,rl:2,ri:5,ctrl:4,treat:'Mitigate',status:'Monitored',due:'2026-10-10',csf:'Govern'},
+ {id:'R-06',title:'Unpatched internet-facing vulnerabilities exploited',category:'Vulnerability Mgmt',owner:'SecOps',il:5,ii:4,rl:3,ri:3,ctrl:4,treat:'Mitigate',status:'In Progress',due:'2026-07-25',csf:'Protect'},
+ {id:'R-07',title:'Insider exfiltration of R&D intellectual property',category:'Insider Threat',owner:'CISO',il:3,ii:5,rl:2,ri:4,ctrl:3,treat:'Mitigate',status:'Open',due:'2026-09-05',csf:'Detect'},
+ {id:'R-08',title:'Business email compromise / payment fraud',category:'Fraud',owner:'CFO',il:4,ii:4,rl:2,ri:4,ctrl:4,treat:'Mitigate',status:'Monitored',due:'2026-08-01',csf:'Protect'},
+ {id:'R-09',title:'No tested DR plan for Tier-1 ERP outage',category:'Resilience',owner:'CIO',il:2,ii:5,rl:2,ri:4,ctrl:2,treat:'Mitigate',status:'Open',due:'2026-09-15',csf:'Recover'},
+ {id:'R-10',title:'GDPR/CCPA data-subject handling gaps',category:'Privacy',owner:'DPO',il:3,ii:4,rl:2,ri:3,ctrl:3,treat:'Mitigate',status:'In Progress',due:'2026-08-28',csf:'Govern'},
+ {id:'R-11',title:'Weak logging/monitoring delays incident detection',category:'Detection',owner:'SecOps',il:4,ii:4,rl:2,ri:3,ctrl:4,treat:'Mitigate',status:'Monitored',due:'2026-07-30',csf:'Detect'},
+ {id:'R-12',title:'Shadow IT SaaS holds regulated data',category:'Data Governance',owner:'CIO',il:4,ii:3,rl:3,ri:3,ctrl:2,treat:'Mitigate',status:'Open',due:'2026-09-20',csf:'Identify'},
+ {id:'R-13',title:'Missing MFA on legacy admin consoles',category:'Identity & Access',owner:'IAM Lead',il:4,ii:4,rl:2,ri:4,ctrl:4,treat:'Mitigate',status:'In Progress',due:'2026-07-22',csf:'Protect'},
+ {id:'R-14',title:'Unencrypted data at rest on legacy volumes',category:'Data Protection',owner:'Cloud Eng',il:3,ii:4,rl:1,ri:4,ctrl:5,treat:'Mitigate',status:'Closed',due:'2026-06-30',csf:'Protect'},
+ {id:'R-15',title:'Contract SLAs lack security/audit clauses',category:'Third-Party Risk',owner:'Procurement',il:3,ii:3,rl:3,ri:3,ctrl:2,treat:'Accept',status:'Monitored',due:'2026-10-31',csf:'Govern'},
+ {id:'R-16',title:'AI model supply-chain / prompt-injection exposure',category:'AI Security',owner:'CISO',il:4,ii:4,rl:3,ri:4,ctrl:2,treat:'Mitigate',status:'Open',due:'2026-09-25',csf:'Identify'},
+ {id:'R-17',title:'Physical access controls bypass at fabrication site',category:'Physical Security',owner:'CSO',il:2,ii:4,rl:1,ri:4,ctrl:4,treat:'Mitigate',status:'Closed',due:'2026-06-15',csf:'Protect'},
+ {id:'R-18',title:'Regulatory reporting deadline missed (SEC cyber rule)',category:'Compliance',owner:'Legal',il:2,ii:5,rl:1,ri:5,ctrl:3,treat:'Mitigate',status:'Monitored',due:'2026-08-10',csf:'Govern'},
+];
+
+const sev = s => s>=20?['Critical','sev-crit']:s>=15?['High','sev-high']:s>=8?['Medium','sev-med']:['Low','sev-low'];
+const heatColor = s => s>=20?'#c62828':s>=15?'#e2711d':s>=8?'#e6b400':'#1a9e5f';
+RISKS.forEach(r=>{r.inh=r.il*r.ii; r.res=r.rl*r.ri; r.overdue = new Date(r.due) < TODAY && r.status!=='Closed';});
+
+// KPIs
+const total=RISKS.length;
+const critHigh=RISKS.filter(r=>r.res>=15).length;
+const avgRes=(RISKS.reduce((a,r)=>a+r.res,0)/total).toFixed(1);
+const open=RISKS.filter(r=>r.status==='Open'||r.status==='In Progress').length;
+const overdue=RISKS.filter(r=>r.overdue).length;
+const kdefs=[
+ {n:total,l:'Total risks',d:'<span class="ok">'+RISKS.filter(r=>r.status==='Closed').length+' closed</span>'},
+ {n:critHigh,l:'High &amp; critical',d:'<span class="up">residual &ge; 15</span>'},
+ {n:avgRes,l:'Avg residual score',d:'inherent avg '+(RISKS.reduce((a,r)=>a+r.inh,0)/total).toFixed(1)},
+ {n:open,l:'Open / in progress',d:'active treatment'},
+ {n:overdue,l:'Overdue treatments',d:overdue?'<span class="up">needs attention</span>':'<span class="ok">on track</span>'},
+];
+document.getElementById('kpis').innerHTML=kdefs.map(k=>`<div class="kpi"><div class="n">${k.n}</div><div class="l">${k.l}</div><div class="d">${k.d}</div></div>`).join('');
+
+// Heat map
+const heat=document.getElementById('heat'); let html='';
+for(let l=5;l>=1;l--){
+  html+=`<div class="axis">${l}</div>`;
+  for(let i=1;i<=5;i++){
+    const cell=RISKS.filter(r=>r.rl===l&&r.ri===i);
+    const s=l*i;
+    html+=`<div class="cell" style="background:${heatColor(s)}22;border:1px solid ${heatColor(s)}55" title="${cell.map(c=>c.id).join(', ')||'none'}">`
+      +(cell.length?`${cell.length}<small>${cell.map(c=>c.id).join(' ')}</small>`:`<small style="opacity:.4">${s}</small>`)+`</div>`;
+  }
+}
+heat.innerHTML=html;
+document.getElementById('axisx').innerHTML='<div></div>'+[1,2,3,4,5].map(i=>`<div>${i}</div>`).join('');
+
+// Charts
+const gridColor='#e4e8ee';
+function group(arr,key){const m={};arr.forEach(r=>{m[r[key]]=(m[r[key]]||0)+1});return m;}
+const byStatus=group(RISKS,'status');
+new Chart(document.getElementById('statusChart'),{type:'doughnut',
+ data:{labels:Object.keys(byStatus),datasets:[{data:Object.values(byStatus),
+   backgroundColor:['#c62828','#e2711d','#1f6feb','#1a9e5f']}]},
+ options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'right',labels:{boxWidth:12,font:{size:11}}}}}});
+
+const byCat=group(RISKS,'category');
+const catEntries=Object.entries(byCat).sort((a,b)=>b[1]-a[1]);
+new Chart(document.getElementById('catChart'),{type:'bar',
+ data:{labels:catEntries.map(e=>e[0]),datasets:[{data:catEntries.map(e=>e[1]),backgroundColor:'#1f6feb'}]},
+ options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+   scales:{x:{ticks:{precision:0},grid:{color:gridColor}},y:{ticks:{font:{size:10}},grid:{display:false}}}}});
+
+const sevCount={Critical:0,High:0,Medium:0,Low:0};
+RISKS.forEach(r=>sevCount[sev(r.res)[0]]++);
+new Chart(document.getElementById('sevChart'),{type:'bar',
+ data:{labels:Object.keys(sevCount),datasets:[{data:Object.values(sevCount),
+   backgroundColor:['#c62828','#e2711d','#e6b400','#1a9e5f']}]},
+ options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+   scales:{y:{ticks:{precision:0},grid:{color:gridColor}},x:{grid:{display:false}}}}});
+
+// CSF coverage = avg control count per function (proxy for maturity, scaled to 100)
+const csfFns=['Govern','Identify','Protect','Detect','Respond','Recover'];
+const csfCov=csfFns.map(f=>{const g=RISKS.filter(r=>r.csf===f);return g.length?Math.round(g.reduce((a,r)=>a+r.ctrl,0)/g.length/5*100):0;});
+new Chart(document.getElementById('csfChart'),{type:'radar',
+ data:{labels:csfFns,datasets:[{label:'Control coverage %',data:csfCov,
+   backgroundColor:'rgba(31,111,235,.18)',borderColor:'#1f6feb',pointBackgroundColor:'#0b3d91'}]},
+ options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+   scales:{r:{suggestedMin:0,suggestedMax:100,ticks:{display:false},grid:{color:gridColor},pointLabels:{font:{size:10}}}}}});
+
+// Register table
+const tbody=document.querySelector('#reg tbody');
+let sortK='res',sortDir=-1;
+const stClass=s=>({'Open':'st-open','In Progress':'st-prog','Monitored':'st-mon','Closed':'st-closed'}[s]||'');
+function render(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const fs=document.getElementById('fstatus').value, fv=document.getElementById('fsev').value;
+  let rows=RISKS.filter(r=>{
+    const hay=(r.id+r.title+r.category+r.owner+r.treat).toLowerCase();
+    return hay.includes(q) && (!fs||r.status===fs) && (!fv||sev(r.res)[0]===fv);
+  });
+  rows.sort((a,b)=>{let x=a[sortK],y=b[sortK];if(typeof x==='string'){x=x.toLowerCase();y=y.toLowerCase();}return x>y?sortDir:x<y?-sortDir:0;});
+  tbody.innerHTML=rows.map(r=>{
+    const [sl,sc]=sev(r.res);
+    return `<tr>
+      <td>${r.id}${r.overdue?' <span title="overdue" style="color:var(--red)">&#9679;</span>':''}</td>
+      <td class="risk">${r.title}</td><td>${r.category}</td><td>${r.owner}</td>
+      <td><span class="score" style="color:${heatColor(r.inh)}">${r.inh}</span> <small style="color:var(--muted)">${r.il}&times;${r.ii}</small></td>
+      <td style="text-align:center">${r.ctrl}</td>
+      <td><span class="badge ${sc}">${r.res} ${sl}</span></td>
+      <td>${r.treat}</td>
+      <td class="st ${stClass(r.status)}">${r.status}</td>
+      <td>${r.due}</td>
+    </tr>`;}).join('');
+}
+document.querySelectorAll('#reg th').forEach(th=>th.addEventListener('click',()=>{
+  const k=th.dataset.k; if(sortK===k)sortDir*=-1;else{sortK=k;sortDir=(k==='res'||k==='inh'||k==='ctrl')?-1:1;} render();
+}));
+['search','fstatus','fsev'].forEach(id=>document.getElementById(id).addEventListener('input',render));
+render();
+</script>
+</body>
+</html>
